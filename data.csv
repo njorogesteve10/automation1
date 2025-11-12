@@ -1,0 +1,4 @@
+fname,lname,email,phone,address1,address2,state,postalcode,message,expected
+Moses,gutu,moses@gmail.com,0712345678,000221,00032,kenya,993,"This is valid","Success"
+, ,invalid-email,123,000221,00032,kenya,993,"Name is missing","Error: Name is required"
+John,gutu,john@gmail.om,0700000000,000221,00032,kenya,993,"Invalid email format","Error: Enter a valid email"

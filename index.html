@@ -1,0 +1,83 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Fake Blog Dashboard</title>
+  </head>
+  <body>
+    <h1>Blog Dashboard</h1>
+
+    <div id="login-area">
+      <input id="username" placeholder="username"/>
+      <input id="password" placeholder="password" type="password"/>
+      <button id="login-btn">Login</button>
+      <div id="login-result"></div>
+    </div>
+
+    <div id="dashboard" style="display:none">
+      <button id="load-posts">Load Posts</button>
+      <ul id="posts"></ul>
+    </div>
+
+    <template id="post-template">
+      <li>
+        <div class="title"></div>
+        <div class="body"></div>
+        <button class="load-comments">Load Comments</button>
+        <ul class="comments"></ul>
+      </li>
+    </template>
+
+    <script>
+      async function doLogin() {
+        const user = document.getElementById('username').value;
+        const pass = document.getElementById('password').value;
+        try {
+          const res = await fetch('/login', {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({ username: user, password: pass })
+          });
+          const json = await res.json();
+          document.getElementById('login-result').textContent = json.message || 'no message';
+          if (json.token) {
+            // store token and show dashboard
+            localStorage.setItem('token', json.token);
+            document.getElementById('dashboard').style.display = 'block';
+          }
+        } catch (e) {
+          document.getElementById('login-result').textContent = 'Network error';
+        }
+      }
+
+      async function loadPosts() {
+        const res = await fetch('/posts', { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }});
+        const json = await res.json();
+        const postsEl = document.getElementById('posts');
+        postsEl.innerHTML = '';
+        json.forEach(post => {
+          const tpl = document.getElementById('post-template').content.cloneNode(true);
+          tpl.querySelector('.title').textContent = post.title;
+          tpl.querySelector('.body').textContent = post.body;
+          const li = tpl.querySelector('li');
+          const btn = tpl.querySelector('.load-comments');
+          btn.addEventListener('click', async () => {
+            const commentsRes = await fetch('/comments?postId=' + post.id);
+            const commentsJson = await commentsRes.json();
+            const commentsUl = li.querySelector('.comments');
+            commentsUl.innerHTML = '';
+            commentsJson.forEach(c => {
+              const liC = document.createElement('li');
+              liC.textContent = c.text;
+              commentsUl.appendChild(liC);
+            });
+          });
+          postsEl.appendChild(li);
+        });
+      }
+
+      document.getElementById('login-btn').addEventListener('click', doLogin);
+      document.getElementById('load-posts').addEventListener('click', loadPosts);
+    </script>
+  </body>
+</html>
